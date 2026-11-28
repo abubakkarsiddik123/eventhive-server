@@ -1,6 +1,7 @@
 import app from "./app";
 import config from "./config";
-import { initDB } from "./db/initDB";
+import { initDB } from "./config/db";
+
 
 const main = () => {
   try {
