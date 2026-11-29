@@ -35,9 +35,6 @@ const createBookingIntoDB = async (userId: number, payload: IBooking) => {
 
   const total_price = Number(event.price) * payload.tickets_booked;
 
-  // events table-এর available_seats থেকে booked ticket-এর সংখ্যা কমাতে হবে।
-  // bookings table-এ নতুন booking insert করতে হবে।
-
   const updateSeats = await pool.query(
     `UPDATE events
    SET available_seats = available_seats - $1
@@ -57,9 +54,73 @@ const createBookingIntoDB = async (userId: number, payload: IBooking) => {
     [eventId, userId, payload.tickets_booked, total_price, "confirmed"],
   );
 
-  return result.rows[0]
+  return result.rows[0];
+};
+
+const getAllBookingFromDB = async (userId: number) => {
+  const result = await pool.query(
+    `SELECT *
+     FROM bookings
+     JOIN events
+     ON bookings.event_id = events.id
+     WHERE bookings.attendee_id = $1
+     ORDER BY bookings.created_at DESC`,
+    [userId],
+  );
+
+  return result.rows;
+};
+const cancleBooking = async (bookingId: number, userId: number) => {
+  const bookingResult = await pool.query(
+    `
+  SELECT * FROM bookings WHERE id=$1
+  `,
+    [bookingId],
+  );
+
+  if (bookingResult.rowCount === 0) {
+    throw new Error("Booking Not Found");
+  }
+
+  const booking = bookingResult.rows[0];
+
+  if (booking.attendee_id !== userId) {
+    throw new Error("You are not allowed to cancel this booking");
+  }
+  if (booking.status === "cancelled") {
+    throw new Error("Booking already cancelled");
+  }
+  const eventResult = await pool.query(`SELECT * FROM events WHERE id = $1`, [
+    booking.event_id,
+  ]);
+
+  const event = eventResult.rows[0];
+
+  if (new Date(event.date) < new Date()) {
+    throw new Error("Cannot cancel booking after event has started");
+  }
+
+  const result = await pool.query(
+    `UPDATE bookings
+     SET status = 'cancelled',
+         updated_at = NOW()
+     WHERE id = $1
+     RETURNING *`,
+    [bookingId],
+  );
+
+  await pool.query(
+    `UPDATE events
+     SET available_seats = available_seats + $1
+     WHERE id = $2`,
+    [booking.tickets_booked, booking.event_id],
+  );
+
+  return result.rows[0];
 };
 
 export const bookingService = {
   createBookingIntoDB,
+  getAllBookingFromDB,
+  cancleBooking,
 };

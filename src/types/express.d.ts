@@ -1,6 +1,5 @@
 import { JwtPayload } from "jsonwebtoken";
 
-
 declare global {
   interface Error {
     statusCode: number;
@@ -8,7 +7,10 @@ declare global {
 
   namespace Express {
     interface Request {
-      user?: JwtPayload;
+      user?: JwtPayload & {
+        id: number;
+        role: string;
+      };
     }
   }
 }
