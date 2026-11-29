@@ -9,7 +9,7 @@ const verifyToken: RequestHandler = async (req, res, next) => {
   }
   try {
     const decoded = jwtHelper.verifyToken(authHeader);
-    console.log(decoded);
+    // console.log(decoded);
     req.user = decoded as JwtPayload;
     next();
   } catch (error: any) {

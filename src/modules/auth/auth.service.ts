@@ -43,7 +43,7 @@ const login = async (email: string, password: string) => {
 
   delete user.password
 
-  console.log(token,"token");
+  // console.log(token,"token");
   return{user,token}
 
 };
