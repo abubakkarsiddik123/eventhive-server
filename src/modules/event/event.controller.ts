@@ -3,9 +3,9 @@ import { eventService } from "./event.service";
 
 const createEvent: RequestHandler = async (req, res) => {
   try {
-
+    // console.log(req.user,"req user");
     const organizerId = req.user?.id;
-    console.log(organizerId);
+    // console.log(organizerId,"organizerId");
 
     if (!organizerId) {
       res.status(401).json({
@@ -26,6 +26,18 @@ const createEvent: RequestHandler = async (req, res) => {
       data: result,
     });
   } catch (error: any) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+const getEvent:RequestHandler=async(req,res)=>{
+try {
+  const result=
+  
+} catch (error: any) {
     res.status(500).json({
       success: false,
       message: error.message,
