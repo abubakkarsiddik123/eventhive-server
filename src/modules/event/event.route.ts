@@ -7,4 +7,5 @@ eventRouter.post("/",authMiddleware.verifyToken,authMiddleware.authorizedRoles("
 eventRouter.get("/",eventController.getEvent)
 eventRouter.get("/:id",eventController.getSingleEvent)
 eventRouter.patch("/:id",authMiddleware.verifyToken,authMiddleware.authorizedRoles("organizer") ,eventController.updateEvent)
+eventRouter.delete("/:id",authMiddleware.verifyToken,authMiddleware.authorizedRoles("organizer"),eventController.deleteEvent)
 export default eventRouter

@@ -54,21 +54,29 @@ try {
   }
 };
 
-const getSingleEvent:RequestHandler=async(req,res)=>{
-try {
-  const {id}=req.params
-  // console.log(id,"id");
-  const result=await eventService.getSingleEvent(id as string)
-   res.status(200).json({
+const getSingleEvent: RequestHandler = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const result = await eventService.getSingleEvent(id as string);
+
+    if (!result) {
+      res.status(404).json({
+        success: false,
+        message: "Event not found",
+      });
+      return;
+    }
+
+    res.status(200).json({
       success: true,
       message: "Event retrieved successfully",
       data: result,
     });
-} catch (error: any) {
+  } catch (error: any) {
     res.status(500).json({
       success: false,
       message: error.message,
-      error:error
     });
   }
 };
@@ -93,10 +101,32 @@ try {
   }
 };
 
+const deleteEvent:RequestHandler=async(req,res)=>{
+try {
+  const {id}=req.params
+  const userId = req.user?.id;
+  // console.log(id,"id");
+  const result=await eventService.deleteEvent(id as string,userId)
+   res.status(200).json({
+      success: true,
+      message: "Event deleted successfully",
+      data: result,
+    });
+} catch (error: any) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+      error:error
+    });
+  }
+};
+
+
 
 export const eventController = {
   createEvent,
   getEvent,
   getSingleEvent,
   updateEvent,
+  deleteEvent,
 }; 
