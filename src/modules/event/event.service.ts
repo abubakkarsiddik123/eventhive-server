@@ -2,15 +2,8 @@ import { pool } from "../../config/db";
 import { IEvent } from "./event.interface";
 
 const createEventIntoDB = async (payload: IEvent, organizerId: number) => {
-  const {
-    title,
-    description,
-    category,
-    date,
-    location,
-    total_seats,
-    price,
-  } = payload;
+  const { title, description, category, date, location, total_seats, price } =
+    payload;
 
   const result = await pool.query(
     `
@@ -44,49 +37,126 @@ const createEventIntoDB = async (payload: IEvent, organizerId: number) => {
   return result.rows[0];
 };
 
-const getEventsFromDB=async()=>{
-  const result=await pool.query(`
+const getEventsFromDB = async () => {
+  const result = await pool.query(`
     SELECT * FROM events
-    `)
-    return result.rows
-}
+    `);
+  return result.rows;
+};
 
-const getSingleEvent=async(id:string)=>{
- const result=await pool.query(`
+const getSingleEvent = async (id: string) => {
+  const result = await pool.query(
+    `
   SELECT * FROM events WHERE id=$1
-  `,[id])
-  return result.rows[0]
-}
+  `,
+    [id],
+  );
+  return result.rows[0];
+};
 
-const updateEvent=async(id:string,payload:Partial<IEvent>)=>{
-  const {
-    title,
-    description,
-    category,
-    date,
-    location,
-    total_seats,
-    price,
-    available_seats
-  } = payload;
-  const result=await pool.query(`
-    UPDATE events 
-    SET title =COALESCE($1, title),
-        description=COALESCE($2,description),
-        category=COALESCE($3,category),
-        location=COALESCE($4,location),
-        total_seats=COALESCE($5,total_seats),
-        available_seats=COALESCE($6, available_seats),
-        price=COALESCE($7,price)
+const updateEvent = async (
+  eventId: string,
+  userId: number,
+  payload: Partial<IEvent>,
+) => {
+  const { title, description, category, date, location, total_seats, price } =
+    payload;
+  const allowedFields = [
+    "title",
+    "description",
+    "category",
+    "date",
+    "location",
+    "total_seats",
+    "price",
+  ];
+  if (Object.keys(payload).length === 0) {
+    throw new Error("Request body cannot be empty");
+  }
+  const payloadKeys = Object.keys(payload);
 
-        WHERE id=$8 RETURNING *
-    
-    `,[title??null,description??null,category??null,location??null,total_seats??null,available_seats??null])
-}
+  const invalidFields = payloadKeys.filter(
+    (key) => !allowedFields.includes(key),
+  );
+
+  if (invalidFields.length > 0) {
+    throw new Error("Invalid fields provided");
+  }
+
+  const eventResult = await pool.query(`SELECT * FROM events WHERE id = $1`, [
+    eventId,
+  ]);
+
+  if (eventResult.rowCount === 0) {
+    throw new Error("Event not found");
+  }
+
+  const event = eventResult.rows[0];
+
+  if (event.organizer_id !== userId) {
+    const error = new Error("You are not authorized to update this event");
+    (error as any).statusCode = 403;
+    throw error;
+  }
+
+  const soldResult = await pool.query(
+    `
+  SELECT COALESCE(SUM(tickets_booked), 0) AS sold
+  FROM bookings
+  WHERE event_id = $1
+  AND status = 'confirmed'
+  `,
+    [eventId],
+  );
+  const soldTickets = Number(soldResult.rows[0].sold);
+
+  if (total_seats !== undefined && total_seats < soldTickets) {
+    const error = new Error("Total seats cannot be less than sold tickets");
+    (error as any).statusCode = 400;
+    throw error;
+  }
+
+  let available_seats;
+
+  if (total_seats !== undefined) {
+    available_seats = total_seats - soldTickets;
+  }
+
+  const result = await pool.query(
+    `
+  UPDATE events
+  SET
+    title = COALESCE($1, title),
+    description = COALESCE($2, description),
+    category = COALESCE($3, category),
+    date = COALESCE($4, date),
+    location = COALESCE($5, location),
+    total_seats = COALESCE($6, total_seats),
+    available_seats = COALESCE($7, available_seats),
+    price = COALESCE($8, price),
+    updated_at = NOW()
+  WHERE id = $9
+  RETURNING *
+  `,
+    [
+      title ?? null,
+      description ?? null,
+      category ?? null,
+      date ?? null,
+      location ?? null,
+      total_seats ?? null,
+      available_seats ?? null,
+      price ?? null,
+      eventId,
+    ],
+  );
+
+  return result.rows[0];
+};
 
 export const eventService = {
   createEventIntoDB,
   getEventsFromDB,
   getSingleEvent,
-  updateEvent
+  updateEvent,
 };

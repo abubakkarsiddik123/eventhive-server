@@ -1,8 +1,9 @@
-import { RequestHandler } from "express";
+
+import { RequestHandler, Request } from 'express';
 import { eventService } from "./event.service";
 
 
-const createEvent: RequestHandler = async (req, res) => {
+const createEvent:RequestHandler = async (req, res) => {
   try {
     // console.log(req.user,"req user");
     const organizerId = req.user?.id;
@@ -74,11 +75,14 @@ try {
 
 const updateEvent:RequestHandler=async(req,res)=>{
 try {
-  const {id}=req.params
-  const result=await eventService.updateEvent(id as string ,req.body)
+  const eventId=req.params.id
+  // console.log(typeof eventId,"eventId with req.params");
+  const userId=req.user?.id
+  // console.log(typeof userId,"userId with req.user.id");
+  const result=await eventService.updateEvent(eventId as string,userId ,req.body)
      res.send({
       message: "Book updated successfully",
-      // data: result,
+      data: result,
     });
 } catch (error: any) {
     res.status(500).json({
@@ -93,5 +97,6 @@ try {
 export const eventController = {
   createEvent,
   getEvent,
-  getSingleEvent
-};
+  getSingleEvent,
+  updateEvent,
+}; 
