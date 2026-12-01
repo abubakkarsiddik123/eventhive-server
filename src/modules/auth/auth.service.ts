@@ -1,4 +1,5 @@
 import { pool } from "../../config/db";
+import { AppError } from "../../utils/appError";
 import { jwtHelper } from "../../utils/jwtHelpers";
 import { passwordHelpers } from "../../utils/passwordHelper";
 import { IUser } from "./auth.interface";
@@ -7,15 +8,25 @@ const signup = async (payload: IUser) => {
   const { name, email, password, role } = payload;
 
   const hashPassword = await passwordHelpers.hashPassword(password);
-  const result = await pool.query(
-    `
-    INSERT INTO users(name,email,password,role) 
-    VALUES ($1,$2,$3,$4) RETURNING *
-    `,
-    [name, email, hashPassword, role],
-  );
 
-  return result.rows[0];
+  try {
+    const result = await pool.query(
+      `
+      INSERT INTO users(name, email, password, role)
+      VALUES ($1, $2, $3, $4)
+      RETURNING id, name, email, role, created_at, updated_at
+      `,
+      [name, email, hashPassword, role]
+    );
+
+    return result.rows[0];
+  } catch (error: any) {
+    if (error.code === "23505") {
+      throw new AppError(409, "Email already registered");
+    }
+
+    throw error;
+  }
 };
 
 const login = async (email: string, password: string) => {
@@ -30,7 +41,8 @@ const login = async (email: string, password: string) => {
 
 //   console.log(user,"user");
   if(!user || !await passwordHelpers.comparePassword(password,user.password)){
-      throw new Error("Invalid Email or Password")
+      // throw new Error("Invalid Email or Password")
+      throw new AppError(401, "Invalid Email or Password");
   }
 
 

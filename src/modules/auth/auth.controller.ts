@@ -1,46 +1,41 @@
-import {RequestHandler} from "express"
+import type { RequestHandler } from "express";
+
 import { authService } from "./auth.service";
-const register:RequestHandler=async(req,res)=>{
-try {
-    const result=await authService.signup(req.body)
-    // console.log(result," result");
-    // console.log(req.body);
+import { sendResponse } from "../../utils/sendResponse";
 
-    res.status(201).json({
-        success:true,
-        message:"User registered successfully",
-        data:result
-    })
-} catch (error:any) {   
-    res.status(500).json({
-        success:false,
-        message:error.message,
-        error:error
-    })
-}
-}
+const register: RequestHandler = async (req, res, next) => {
+  try {
+    const result = await authService.signup(req.body);
 
-const login:RequestHandler=async(req,res)=>{
-try {
-    const {email,password}=req.body
+    return sendResponse(
+      res,
+      201,
+      "User registered successfully",
+      result
+    );
+  } catch (error) {
+    next(error);
+  }
+};
 
-    const result=await authService.login(email,password)
-    res.status(200).json({
-        success:true,
-        message:"Login successful",
-        data:result
-    })
+const login: RequestHandler = async (req, res, next) => {
+  try {
+    const { email, password } = req.body;
 
-} catch (error:any) {   
-    res.status(500).json({
-        success:false,
-        message:error.message,
-        error:error
-    })
-}
-}
+    const result = await authService.login(email, password);
 
-export const authController={
-    register,
-    login,
-}
+    return sendResponse(
+      res,
+      200,
+      "Login successful",
+      result
+    );
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const authController = {
+  register,
+  login,
+};

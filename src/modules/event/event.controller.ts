@@ -1,6 +1,8 @@
 
 import { RequestHandler, Request } from 'express';
 import { eventService } from "./event.service";
+import { sendResponse } from '../../utils/sendResponse';
+
 
 
 const createEvent:RequestHandler = async (req, res) => {
@@ -54,7 +56,7 @@ try {
   }
 };
 
-const getSingleEvent: RequestHandler = async (req, res) => {
+const getSingleEvent: RequestHandler = async (req, res,next) => {
   try {
     const { id } = req.params;
 
@@ -68,16 +70,9 @@ const getSingleEvent: RequestHandler = async (req, res) => {
       return;
     }
 
-    res.status(200).json({
-      success: true,
-      message: "Event retrieved successfully",
-      data: result,
-    });
-  } catch (error: any) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+     sendResponse(res,200,"Event retrieved successfully",result);
+  } catch (error) {
+    next(error);
   }
 };
 
