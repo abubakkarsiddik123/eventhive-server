@@ -2,8 +2,13 @@ import { pool } from "../../config/db";
 import { AppError } from "../../utils/appError";
 import { IBooking } from "./booking.interface";
 
-
 const createBookingIntoDB = async (userId: number, payload: IBooking) => {
+  if (
+    !Number.isInteger(payload.tickets_booked) ||
+    payload.tickets_booked <= 0
+  ) {
+    throw new AppError(400, "Tickets booked must be a positive integer");
+  }
   const eventId = payload.event_id;
 
   const existsEvent = await pool.query(
