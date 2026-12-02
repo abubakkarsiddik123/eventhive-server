@@ -128,13 +128,16 @@ var passwordHelpers = {
 // src/modules/auth/auth.service.ts
 var signup = async (payload) => {
   const { name, email, password } = payload;
-  const userRole = payload.role || "attendee";
+  const userRole = payload.role ?? "attendee";
+  console.log("Full Payload:", payload);
+  console.log("Payload Role:", payload.role);
+  console.log("Final User Role:", userRole);
   const hashPassword2 = await passwordHelpers.hashPassword(password);
   const result = await pool.query(
     `
     INSERT INTO users(name, email, password, role)
     VALUES ($1, $2, $3, $4)
-    RETURNING id, name, email, password, role, created_at, updated_at
+    RETURNING id, name, email,role, created_at, updated_at
     `,
     [name, email, hashPassword2, userRole]
   );
