@@ -5,7 +5,12 @@ import { passwordHelpers } from "../../utils/passwordHelper";
 import { IUser } from "./auth.interface";
 
 const signup = async (payload: IUser) => {
-  const { name, email, password, role } = payload;
+  const {
+  name,
+  email,
+  password,
+  role = "attendee",
+} = payload;
 
   const hashPassword = await passwordHelpers.hashPassword(password);
   
@@ -17,8 +22,9 @@ const signup = async (payload: IUser) => {
       VALUES ($1, $2, $3, $4)
       RETURNING id, name, email, role, created_at, updated_at
       `,
-      [name, email, hashPassword, role ?? "attendee"]
+      [name, email, hashPassword, role]
     );
+
 
     return result.rows[0];
   } catch (error: any) {
