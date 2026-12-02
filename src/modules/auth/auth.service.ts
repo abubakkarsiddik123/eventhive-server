@@ -4,36 +4,25 @@ import { jwtHelper } from "../../utils/jwtHelpers";
 import { passwordHelpers } from "../../utils/passwordHelper";
 import { IUser } from "./auth.interface";
 
+
+
 const signup = async (payload: IUser) => {
-  const {
-  name,
-  email,
-  password,
-  role = "attendee",
-} = payload;
+  const { name, email, password} = payload;
+
+  const userRole = payload.role || "attendee";
 
   const hashPassword = await passwordHelpers.hashPassword(password);
-  
 
-  try {
-    const result = await pool.query(
-      `
-      INSERT INTO users(name, email, password, role)
-      VALUES ($1, $2, $3, $4)
-      RETURNING id, name, email, role, created_at, updated_at
-      `,
-      [name, email, hashPassword, role]
-    );
+  const result = await pool.query(
+    `
+    INSERT INTO users(name, email, password, role)
+    VALUES ($1, $2, $3, $4)
+    RETURNING id, name, email, password, role, created_at, updated_at
+    `,
+    [name, email, hashPassword, userRole],
+  );
 
-
-    return result.rows[0];
-  } catch (error: any) {
-    if (error.code === "23505") {
-      throw new AppError(409, "Email already registered");
-    }
-
-    throw error;
-  }
+  return result.rows[0];
 };
 
 const login = async (email: string, password: string) => {
@@ -43,31 +32,31 @@ const login = async (email: string, password: string) => {
     `,
     [email],
   );
-  const user=isUserExists.rows[0]
+  const user = isUserExists.rows[0];
 
-
-//   console.log(user,"user");
-  if(!user || !await passwordHelpers.comparePassword(password,user.password)){
-      // throw new Error("Invalid Email or Password")
-      throw new AppError(401, "Invalid Email or Password");
+  //   console.log(user,"user");
+  if (
+    !user ||
+    !(await passwordHelpers.comparePassword(password, user.password))
+  ) {
+    // throw new Error("Invalid Email or Password")
+    throw new AppError(401, "Invalid Email or Password");
   }
 
-
-  const token=  jwtHelper.generateToken({
-    id:user.id,
+  const token = jwtHelper.generateToken({
+    id: user.id,
     // name:user.name,
     // email:user.email,
-    role:user?.role
-  })
+    role: user?.role,
+  });
 
-  delete user.password
+  delete user.password;
 
   // console.log(token,"token");
-  return{user,token}
-
+  return { user, token };
 };
 
 export const authService = {
-   signup,
+  signup,
   login,
 };

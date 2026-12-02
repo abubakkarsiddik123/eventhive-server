@@ -127,24 +127,18 @@ var passwordHelpers = {
 
 // src/modules/auth/auth.service.ts
 var signup = async (payload) => {
-  const { name, email, password, role } = payload;
+  const { name, email, password } = payload;
+  const userRole = payload.role || "attendee";
   const hashPassword2 = await passwordHelpers.hashPassword(password);
-  try {
-    const result = await pool.query(
-      `
-      INSERT INTO users(name, email, password, role)
-      VALUES ($1, $2, $3, $4)
-      RETURNING id, name, email, role, created_at, updated_at
-      `,
-      [name, email, hashPassword2, role]
-    );
-    return result.rows[0];
-  } catch (error) {
-    if (error.code === "23505") {
-      throw new AppError(409, "Email already registered");
-    }
-    throw error;
-  }
+  const result = await pool.query(
+    `
+    INSERT INTO users(name, email, password, role)
+    VALUES ($1, $2, $3, $4)
+    RETURNING id, name, email, password, role, created_at, updated_at
+    `,
+    [name, email, hashPassword2, userRole]
+  );
+  return result.rows[0];
 };
 var login = async (email, password) => {
   const isUserExists = await pool.query(
