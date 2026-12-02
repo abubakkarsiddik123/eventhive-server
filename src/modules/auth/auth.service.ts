@@ -8,6 +8,7 @@ const signup = async (payload: IUser) => {
   const { name, email, password, role } = payload;
 
   const hashPassword = await passwordHelpers.hashPassword(password);
+  
 
   try {
     const result = await pool.query(
@@ -16,7 +17,7 @@ const signup = async (payload: IUser) => {
       VALUES ($1, $2, $3, $4)
       RETURNING id, name, email, role, created_at, updated_at
       `,
-      [name, email, hashPassword, role]
+      [name, email, hashPassword, role ?? "attendee"]
     );
 
     return result.rows[0];
