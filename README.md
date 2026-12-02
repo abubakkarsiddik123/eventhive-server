@@ -226,4 +226,4 @@ The API uses standard HTTP status codes to indicate success or failure:
 
 ## Interview Video
 
-Add your interview video link here.
+[Interview Video](https://docs.google.com/document/d/1wz6yE9_hV-tC19LRIOrLULaFAPBbCfsE5hRQ6_TK2PQ/edit?usp=sharing)
